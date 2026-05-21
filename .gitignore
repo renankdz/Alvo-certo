@@ -1,4 +1,8 @@
-.env
+.venv/
 __pycache__/
-*.xlsx
-.streamlit/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+temp_planilha.xlsx
+.env
+cotacoes_historico.xlsx
