@@ -48,6 +48,7 @@ class OSMAdapter:
                 leads.append(lead)
 
         leads = self._remover_duplicados(leads)
+        leads = self._ordenar_por_qualidade(leads)
 
         return leads[:limite]
 
@@ -106,7 +107,7 @@ class OSMAdapter:
             blocos.append(f"relation{filtro}({south},{west},{north},{east});")
 
         query = f"""
-        [out:json][timeout:40];
+        [out:json][timeout:35];
         (
             {' '.join(blocos)}
         );
@@ -117,7 +118,7 @@ class OSMAdapter:
             response = self.session.post(
                 self.overpass_url,
                 data={"data": query},
-                timeout=60,
+                timeout=50,
             )
             response.raise_for_status()
 
@@ -135,74 +136,65 @@ class OSMAdapter:
 
         filtros = {
             "indústrias": [
-                '["name"~"industria|indústria|industrial|fabrica|fábrica",i]',
-                '["landuse"="industrial"]',
-                '["building"="industrial"]',
-                '["man_made"="works"]',
-                '["industrial"]',
-            ],
-            "industria": [
-                '["name"~"industria|indústria|industrial|fabrica|fábrica",i]',
-                '["landuse"="industrial"]',
-                '["building"="industrial"]',
-                '["man_made"="works"]',
-                '["industrial"]',
+                '["name"~"industria|indústria|fabrica|fábrica|industrial",i]',
+                '["man_made"="works"]["name"]',
+                '["industrial"]["name"]',
             ],
             "indústria": [
-                '["name"~"industria|indústria|industrial|fabrica|fábrica",i]',
-                '["landuse"="industrial"]',
-                '["building"="industrial"]',
-                '["man_made"="works"]',
-                '["industrial"]',
+                '["name"~"industria|indústria|fabrica|fábrica|industrial",i]',
+                '["man_made"="works"]["name"]',
+                '["industrial"]["name"]',
+            ],
+            "industria": [
+                '["name"~"industria|indústria|fabrica|fábrica|industrial",i]',
+                '["man_made"="works"]["name"]',
+                '["industrial"]["name"]',
             ],
             "fábricas": [
                 '["name"~"fabrica|fábrica|industria|indústria|industrial",i]',
-                '["building"="industrial"]',
-                '["man_made"="works"]',
-                '["industrial"]',
+                '["man_made"="works"]["name"]',
+                '["industrial"]["name"]',
             ],
             "transportadoras": [
                 '["name"~"transportadora|transportes|transporte|cargas|logistica|logística",i]',
-                '["office"="logistics"]',
-                '["industrial"="logistics"]',
+                '["office"="logistics"]["name"]',
+                '["industrial"="logistics"]["name"]',
             ],
             "distribuidoras": [
                 '["name"~"distribuidora|distribuicao|distribuição|atacado|atacadista",i]',
-                '["shop"="wholesale"]',
-                '["industrial"="warehouse"]',
+                '["shop"="wholesale"]["name"]',
+                '["industrial"="warehouse"]["name"]',
             ],
             "operadores logísticos": [
                 '["name"~"logistica|logística|armazenagem|operador logistico|operador logístico|warehouse",i]',
-                '["office"="logistics"]',
-                '["industrial"="warehouse"]',
+                '["office"="logistics"]["name"]',
+                '["industrial"="warehouse"]["name"]',
             ],
             "centros de distribuição": [
                 '["name"~"centro de distribuicao|centro de distribuição|armazenagem|galpao|galpão|warehouse",i]',
-                '["industrial"="warehouse"]',
-                '["building"="warehouse"]',
+                '["industrial"="warehouse"]["name"]',
+                '["building"="warehouse"]["name"]',
             ],
             "metalúrgicas": [
                 '["name"~"metalurgica|metalúrgica|usinagem|siderurgica|siderúrgica|metal",i]',
-                '["industrial"="metal"]',
-                '["craft"="metal_construction"]',
+                '["industrial"="metal"]["name"]',
+                '["craft"="metal_construction"]["name"]',
             ],
             "indústrias de alimentos": [
                 '["name"~"alimentos|alimenticia|alimentícia|frigorifico|frigorífico|laticinio|laticínio|food",i]',
-                '["industrial"="food"]',
-                '["craft"="food"]',
+                '["industrial"="food"]["name"]',
             ],
             "bebidas": [
                 '["name"~"bebidas|cervejaria|refrigerante|agua mineral|água mineral|brewery",i]',
-                '["craft"="brewery"]',
-                '["industrial"="beverages"]',
+                '["craft"="brewery"]["name"]',
             ],
             "embalagens": [
                 '["name"~"embalagem|embalagens|packaging|papelao|papelão|plastico|plástico",i]',
-                '["industrial"="packaging"]',
+                '["industrial"="packaging"]["name"]',
             ],
             "atacadistas": [
                 '["name"~"atacado|atacadista|distribuidora|wholesale",i]',
-                '["shop"="wholesale"]',
+                '["shop"="wholesale"]["name"]',
             ],
         }
 
@@ -210,8 +202,6 @@ class OSMAdapter:
             categoria_normalizada,
             [
                 f'["name"~"{categoria}",i]',
-                '["landuse"="industrial"]',
-                '["building"="industrial"]',
             ],
         )
 
@@ -222,9 +212,12 @@ class OSMAdapter:
         categoria: str,
     ) -> LeadIndustria | None:
         tags = item.get("tags", {})
-        nome_empresa = tags.get("name")
+        nome_empresa = str(tags.get("name", "")).strip()
 
         if not nome_empresa:
+            return None
+
+        if not self._nome_parece_empresa(nome_empresa):
             return None
 
         latitude = item.get("lat")
@@ -287,6 +280,61 @@ class OSMAdapter:
             probabilidade_fechar=score / 100,
             detalhes=endereco,
         )
+
+    def _nome_parece_empresa(self, nome: str) -> bool:
+        texto = nome.upper().strip()
+
+        bloqueados = [
+            "DISTRITO INDUSTRIAL",
+            "PARQUE INDUSTRIAL",
+            "PARQUE DAS INDÚSTRIAS",
+            "PARQUE DAS INDUSTRIAS",
+            "CIDADE INDUSTRIAL",
+            "ZONA INDUSTRIAL",
+            "ÁREA INDUSTRIAL",
+            "AREA INDUSTRIAL",
+            "BAIRRO",
+            "ROTATÓRIA",
+            "ROTATORIA",
+            "RUA ",
+            "AVENIDA ",
+            "ESTRADA ",
+            "PONTO COLETA",
+            "CORREIOS",
+            "GARAGEM",
+        ]
+
+        if any(bloqueado in texto for bloqueado in bloqueados):
+            return False
+
+        indicadores_empresa = [
+            "LTDA",
+            "S/A",
+            "SA",
+            "EIRELI",
+            "ME",
+            "INDUSTRIA",
+            "INDÚSTRIA",
+            "COMERCIO",
+            "COMÉRCIO",
+            "TRANSPORTES",
+            "TRANSPORTADORA",
+            "LOGISTICA",
+            "LOGÍSTICA",
+            "DISTRIBUIDORA",
+            "ALIMENTOS",
+            "METALURGICA",
+            "METALÚRGICA",
+            "EMBALAGENS",
+            "CARGAS",
+        ]
+
+        if any(indicador in texto for indicador in indicadores_empresa):
+            return True
+
+        palavras = texto.split()
+
+        return len(palavras) >= 2
 
     def _extrair_primeiro_valor(
         self,
@@ -396,3 +444,18 @@ class OSMAdapter:
             unicos.append(lead)
 
         return unicos
+
+    def _ordenar_por_qualidade(
+        self,
+        leads: list[LeadIndustria],
+    ) -> list[LeadIndustria]:
+        return sorted(
+            leads,
+            key=lambda lead: (
+                bool(lead.email),
+                bool(lead.telefone),
+                bool(lead.site),
+                lead.score_oportunidade,
+            ),
+            reverse=True,
+        )

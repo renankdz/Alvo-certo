@@ -297,9 +297,6 @@ def listar_regras_aprendidas(self) -> list[dict]:
                 else "Nenhuma",
             }
         )
-
-    return regras
-
     def buscar_por_regiao(self, nome_regiao: str) -> RegraRegiao:
         nome_limpo = limpar_regiao(nome_regiao)
 
@@ -307,3 +304,5 @@ def listar_regras_aprendidas(self) -> list[dict]:
             nome_limpo,
             RegraRegiao(regiao=nome_limpo),
         )
+
+    return regras
