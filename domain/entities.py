@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import List
 
 
@@ -33,10 +34,22 @@ class SolicitacaoCotacao:
 class LeadIndustria:
     nome_empresa: str
     segmento: str
+    cidade: str
+    estado: str
     latitude: float
     longitude: float
+    endereco: str = ""
+    telefone: str = ""
+    email: str = ""
+    site: str = ""
+    fonte: str = "OpenStreetMap"
+    status: str = "Novo"
+    score_oportunidade: float = 0.0
     probabilidade_fechar: float = 0.0
     detalhes: str = ""
+    data_prospeccao: str = field(
+        default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    )
 
     @property
     def nome(self) -> str:

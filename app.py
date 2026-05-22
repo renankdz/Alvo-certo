@@ -1,570 +1,372 @@
-import os
 import traceback
 
 import pandas as pd
 import streamlit as st
 
-from adapters.rob_minerador import RobOMineradorExcel
-from application.engine_cotacao import CotacaoEngine
-from application.servico_prospeccao import ServicoProspeccao
-from domain.entities import Carga, SolicitacaoCotacao
+from application.servico_busca_leads import ServicoBuscaLeads
 
-
-# ============================================================
-# CONFIGURAÇÃO DA PÁGINA
-# ============================================================
 
 st.set_page_config(
-    page_title="Alvo Certo v2.0 | Dashboard Logística",
+    page_title="Alvo Certo | Prospecção LogTech",
     page_icon="🎯",
     layout="wide",
-    initial_sidebar_state="expanded",
 )
 
 
-# ============================================================
-# CSS CUSTOMIZADO
-# ============================================================
+SEGMENTOS_PADRAO = [
+    "Indústrias",
+    "Fábricas",
+    "Transportadoras",
+    "Distribuidoras",
+    "Operadores logísticos",
+    "Centros de distribuição",
+    "Metalúrgicas",
+    "Indústrias de alimentos",
+    "Bebidas",
+    "Embalagens",
+    "Atacadistas",
+]
 
-st.markdown(
-    """
-    <style>
-    .main {
-        background-color: #0f172a;
-        color: #f8fafc;
-    }
-
-    .stButton>button {
-        width: 100%;
-        border-radius: 10px;
-        background-color: #10b981;
-        color: white;
-        border: none;
-        height: 3em;
-        font-weight: bold;
-    }
-
-    .stTextInput>div>div>input {
-        border-radius: 10px;
-    }
-
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 24px;
-    }
-
-    .stTabs [data-baseweb="tab"] {
-        height: 50px;
-        white-space: pre-wrap;
-        font-weight: bold;
-    }
-
-    div[data-testid="stExpander"] {
-        border: 1px solid #334155;
-        border-radius: 15px;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+STATUS_LEAD = [
+    "Novo",
+    "Validado",
+    "Contato encontrado",
+    "E-mail enviado",
+    "Em negociação",
+    "Cotação enviada",
+    "Fechado",
+    "Perdido",
+]
 
 
-# ============================================================
-# FUNÇÕES AUXILIARES
-# ============================================================
-
-def obter_caminho_planilha(arquivo_upload):
-    """
-    Define qual planilha será usada:
-    - se o usuário enviar uma planilha, salva temporariamente;
-    - caso contrário, usa cotacoes_historico.xlsx da raiz do projeto.
-    """
-
-    if arquivo_upload:
-        caminho_temporario = "temp_planilha.xlsx"
-
-        with open(caminho_temporario, "wb") as arquivo:
-            arquivo.write(arquivo_upload.getbuffer())
-
-        return caminho_temporario
-
-    return os.path.join(os.path.dirname(__file__), "cotacoes_historico.xlsx")
-
-
-def pegar_campo(objeto, *nomes, padrao=None):
-    """
-    Lê campo tanto de dict quanto de objeto.
-    """
-
-    for nome in nomes:
-        if isinstance(objeto, dict) and nome in objeto:
-            return objeto[nome]
-
-        if hasattr(objeto, nome):
-            return getattr(objeto, nome)
-
-    return padrao
-
-
-def normalizar_float(valor):
-    """
-    Converte valor para float de forma segura.
-    """
-
-    if valor is None:
-        return None
-
-    try:
-        return float(valor)
-    except (TypeError, ValueError):
-        return None
-
-
-def normalizar_lead(lead):
-    """
-    Converte qualquer formato de lead para um dict padronizado.
-    """
-
-    nome = pegar_campo(
-        lead,
-        "nome_empresa",
-        "nome",
-        "name",
-        "empresa",
-        padrao="Empresa sem nome",
-    )
-
-    segmento = pegar_campo(
-        lead,
-        "segmento",
-        "categoria",
-        "tipo",
-        padrao="Indústria",
-    )
-
-    latitude = pegar_campo(
-        lead,
-        "latitude",
-        "lat",
-        padrao=None,
-    )
-
-    longitude = pegar_campo(
-        lead,
-        "longitude",
-        "lon",
-        "lng",
-        padrao=None,
-    )
-
-    detalhes = pegar_campo(
-        lead,
-        "detalhes",
-        "display_name",
-        "endereco",
-        "address",
-        padrao="Sem detalhes disponíveis.",
-    )
-
-    probabilidade = pegar_campo(
-        lead,
-        "probabilidade_fechar",
-        "probabilidade",
-        "score",
-        padrao=0,
-    )
-
+def lead_para_dict(lead):
     return {
-        "nome": str(nome) if nome else "Empresa sem nome",
-        "segmento": str(segmento) if segmento else "Indústria",
-        "lat": normalizar_float(latitude),
-        "lon": normalizar_float(longitude),
-        "detalhes": str(detalhes) if detalhes else "Sem detalhes disponíveis.",
-        "probabilidade": probabilidade,
+        "nome_empresa": lead.nome_empresa,
+        "segmento": lead.segmento,
+        "cidade": lead.cidade,
+        "estado": lead.estado,
+        "latitude": lead.latitude,
+        "longitude": lead.longitude,
+        "endereco": lead.endereco,
+        "telefone": getattr(lead, "telefone", ""),
+        "email": getattr(lead, "email", ""),
+        "site": getattr(lead, "site", ""),
+        "fonte": lead.fonte,
+        "status": lead.status,
+        "score_oportunidade": lead.score_oportunidade,
+        "probabilidade_fechar": lead.probabilidade_fechar,
+        "detalhes": lead.detalhes,
+        "data_prospeccao": lead.data_prospeccao,
     }
 
 
-def normalizar_leads(leads):
-    """
-    Normaliza uma lista de leads vindos do serviço de prospecção.
-    """
-
+def leads_para_dataframe(leads):
     if not leads:
-        return []
+        return pd.DataFrame()
 
-    return [normalizar_lead(lead) for lead in leads]
-
-
-def montar_dataframe_mapa(leads_normalizados):
-    """
-    Cria DataFrame compatível com st.map.
-    """
-
-    dados_mapa = []
-
-    for lead in leads_normalizados:
-        if lead["lat"] is None or lead["lon"] is None:
-            continue
-
-        dados_mapa.append(
-            {
-                "lat": lead["lat"],
-                "lon": lead["lon"],
-                "name": lead["nome"],
-            }
-        )
-
-    return pd.DataFrame(dados_mapa)
+    return pd.DataFrame([lead_para_dict(lead) for lead in leads])
 
 
-def formatar_probabilidade(valor):
-    """
-    Formata probabilidade de fechamento para exibição.
-    """
+def montar_mapa(df):
+    if df.empty:
+        return pd.DataFrame()
 
-    if isinstance(valor, (int, float)):
-        if 0 <= valor <= 1:
-            return f"{valor:.0%}"
+    df_mapa = df.copy()
+    df_mapa["lat"] = pd.to_numeric(df_mapa["latitude"], errors="coerce")
+    df_mapa["lon"] = pd.to_numeric(df_mapa["longitude"], errors="coerce")
+    df_mapa["name"] = df_mapa["nome_empresa"]
 
-        return f"{valor:.0f}%"
+    df_mapa = df_mapa.dropna(subset=["lat", "lon"])
 
-    return str(valor)
-
-
-def exibir_diagnostico_leads(leads_reais):
-    """
-    Mostra o formato bruto dos leads para diagnóstico.
-    """
-
-    with st.expander("🔎 Diagnóstico técnico dos leads"):
-        st.write("Quantidade recebida:", len(leads_reais))
-
-        for indice, lead in enumerate(leads_reais[:5], start=1):
-            st.write(f"Lead #{indice}")
-            st.write("Tipo:", type(lead).__name__)
-
-            if isinstance(lead, dict):
-                st.json(lead)
-            else:
-                try:
-                    st.write(vars(lead))
-                except TypeError:
-                    st.write(str(lead))
+    return df_mapa[["lat", "lon", "name"]]
 
 
-def obter_regras_aprendidas(robo_minerador):
-    """
-    Obtém as regras aprendidas pelo Robô Minerador.
+def classificar_qualidade(score: float) -> str:
+    if score >= 75:
+        return "Alta"
 
-    Funciona mesmo se o método listar_regras_aprendidas ainda não existir
-    dentro de adapters/rob_minerador.py.
-    """
+    if score >= 55:
+        return "Média"
 
-    if hasattr(robo_minerador, "listar_regras_aprendidas"):
-        return robo_minerador.listar_regras_aprendidas()
-
-    regras_memoria = getattr(robo_minerador, "_regras_aprendidas", {})
-
-    regras = []
-
-    for nome_regiao, regra in regras_memoria.items():
-        regras.append(
-            {
-                "Região": nome_regiao,
-                "Taxa Coleta": getattr(regra, "taxa_coleta", 0.0),
-                "Taxa Entrega": getattr(regra, "taxa_entrega", 0.0),
-                "Multiplicador Urgência": getattr(
-                    regra,
-                    "multiplicador_urgencia",
-                    1.0,
-                ),
-                "Restrições": ", ".join(getattr(regra, "restricoes", []))
-                if getattr(regra, "restricoes", [])
-                else "Nenhuma",
-            }
-        )
-
-    return regras
+    return "Baixa"
 
 
-def carregar_dados_brutos_fretes(caminho_base):
-    """
-    Tenta carregar a aba de fretes para exibição na aba Analytics.
-    """
+def preparar_dataframe_exibicao(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
 
-    try:
-        return pd.read_excel(caminho_base, sheet_name="🚚 Fretes", header=None)
-    except Exception:
-        return pd.read_excel(caminho_base, header=None)
+    df = df.copy()
 
+    df["qualidade"] = df["score_oportunidade"].apply(classificar_qualidade)
 
-# ============================================================
-# APLICAÇÃO PRINCIPAL
-# ============================================================
+    colunas = [
+        "nome_empresa",
+        "segmento",
+        "cidade",
+        "estado",
+        "telefone",
+        "email",
+        "site",
+        "qualidade",
+        "score_oportunidade",
+        "status",
+        "fonte",
+        "endereco",
+    ]
+
+    colunas_existentes = [coluna for coluna in colunas if coluna in df.columns]
+
+    return df[colunas_existentes]
+
 
 def main():
-    st.title("🎯 ALVO CERTO v2.0")
-    st.subheader("Inteligência de Cotação e Prospecção Industrial")
+    st.title("🎯 Alvo Certo")
+    st.subheader("Automação de prospecção comercial para LogTech")
 
-    # ========================================================
-    # SIDEBAR
-    # ========================================================
+    servico_leads = ServicoBuscaLeads()
 
-    with st.sidebar:
-        st.header("⚙️ Configurações")
-
-        arquivo_upload = st.file_uploader(
-            "Carregar Planilha de Histórico",
-            type=["xlsx"],
-        )
-
-        caminho_base = obter_caminho_planilha(arquivo_upload)
-
-        if arquivo_upload:
-            st.success("Planilha carregada com sucesso!")
-
-        st.divider()
-
-        cidade_prospeccao = st.text_input(
-            "Cidade para Prospecção",
-            value="CONTAGEM",
-        )
-
-        botao_prospectar = st.button("🚀 Iniciar Mineração")
-
-    # ========================================================
-    # INICIALIZAÇÃO DOS SERVIÇOS
-    # ========================================================
-
-    robo_minerador = RobOMineradorExcel(caminho_excel=caminho_base)
-    motor = CotacaoEngine(repositorio_regras=robo_minerador)
-    prospector = ServicoProspeccao()
-
-    # ========================================================
-    # ABAS
-    # ========================================================
-
-    tab_cotacao, tab_leads, tab_analytics = st.tabs(
+    tab_prospeccao, tab_salvos, tab_mapa, tab_cotacao, tab_analytics = st.tabs(
         [
-            "💰 Motor de Cotação",
-            "📡 Leads Minerados",
+            "📡 Prospecção Automática",
+            "📁 Leads Salvos",
+            "🗺️ Mapa Comercial",
+            "💰 Cotação",
             "📊 Analytics",
         ]
     )
 
-    # ========================================================
-    # ABA: COTAÇÃO
-    # ========================================================
+    with tab_prospeccao:
+        st.markdown("## 📡 Buscar novos leads")
 
-    with tab_cotacao:
-        st.markdown("### Simular Novo Frete")
-
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns([2, 2, 1])
 
         with col1:
-            origem = st.selectbox(
-                "Origem",
-                ["CONTAGEM", "BELO HORIZONTE", "BETIM"],
-            )
-
-            destino = st.text_input(
-                "Destino",
-                value="FRUTAL",
-            )
-
-            id_orc = st.text_input(
-                "ID Orçamento",
-                value="ORC-3648",
-            )
+            cidade = st.text_input("Cidade", value="Betim")
 
         with col2:
-            peso = st.number_input(
-                "Peso (kg)",
-                min_value=0.01,
-                value=2.0,
+            estado = st.text_input("Estado", value="Minas Gerais")
+
+        with col3:
+            limite = st.number_input(
+                "Limite por segmento",
+                min_value=1,
+                max_value=30,
+                value=10,
             )
 
-            valor_merc = st.number_input(
-                "Valor Mercadoria (R$)",
-                min_value=0.0,
-                value=6296.55,
-            )
+        segmentos = st.multiselect(
+            "Segmentos",
+            SEGMENTOS_PADRAO,
+            default=[
+                "Indústrias",
+                "Fábricas",
+                "Transportadoras",
+                "Distribuidoras",
+            ],
+        )
 
-            tipo_prod = st.selectbox(
-                "Tipo de Produto",
-                ["DIVERSOS", "QUIMICOS", "MAQUINAS"],
-            )
-
-        if st.button("Calcular Frete"):
-            try:
-                carga = Carga(
-                    peso_kg=peso,
-                    volume_m3=0.1,
-                    valor_mercadoria=valor_merc,
-                    tipo_produto=tipo_prod,
-                )
-
-                pedido = SolicitacaoCotacao(
-                    id_solicitacao=id_orc.strip(),
-                    cliente_id="CLIENTE_WEB",
-                    origem_regiao=origem.strip().upper(),
-                    destino_regiao=destino.strip().upper(),
-                    carga=carga,
-                )
-
-                resultado = motor.calcular_frete(pedido)
-
-                valor_total = resultado.get("valor_total_frete", 0)
-                peso_considerado = resultado.get("peso_considerado_kg", 0)
-                restricoes = resultado.get("restricoes_aplicadas", [])
-
-                st.success(f"### Valor Estimado: R$ {valor_total}")
-
-                with st.expander("Ver detalhes do cálculo"):
-                    st.write(f"**Peso Considerado:** {peso_considerado} kg")
-
-                    if restricoes:
-                        st.write(f"**Alertas:** {', '.join(restricoes)}")
-                    else:
-                        st.write("**Alertas:** Nenhuma restrição aplicada.")
-
-            except Exception as erro:
-                st.error(f"Erro ao calcular frete: {erro}")
-
-                with st.expander("Diagnóstico técnico do erro"):
-                    st.code(traceback.format_exc())
-
-    # ========================================================
-    # ABA: LEADS
-    # ========================================================
-
-    with tab_leads:
-        st.markdown(f"### 📍 Prospecção Geográfica em {cidade_prospeccao}")
-
-        if botao_prospectar:
-            with st.spinner(
-                "🤖 Robô Minerador conectando ao OpenStreetMap em tempo real..."
-            ):
+        if st.button("🚀 Buscar e salvar leads"):
+            if not cidade.strip() or not estado.strip():
+                st.warning("Informe cidade e estado.")
+            elif not segmentos:
+                st.warning("Selecione pelo menos um segmento.")
+            else:
                 try:
-                    leads_reais = prospector.executar_prospeccao(
-                        cidade_prospeccao.strip()
-                    )
-
-                    if not leads_reais:
-                        st.warning(
-                            "⚠️ Nenhuma indústria mapeada foi devolvida pelo servidor "
-                            "para esta combinação. Tente outra cidade próxima."
+                    with st.spinner("Buscando empresas na internet e salvando leads..."):
+                        leads = servico_leads.buscar_e_salvar(
+                            cidade=cidade.strip(),
+                            estado=estado.strip(),
+                            segmentos=segmentos,
+                            limite_por_segmento=int(limite),
                         )
+
+                    df = leads_para_dataframe(leads)
+
+                    if df.empty:
+                        st.warning("Nenhum lead encontrado nessa busca.")
                     else:
-                        leads_normalizados = normalizar_leads(leads_reais)
+                        st.success(f"{len(df)} lead(s) encontrados e salvos.")
 
-                        st.success(
-                            f"🔥 Encontrei {len(leads_normalizados)} "
-                            f"oportunidades mapeadas nesta região!"
+                        df_mapa = montar_mapa(df)
+
+                        if not df_mapa.empty:
+                            st.map(df_mapa)
+
+                        st.dataframe(
+                            preparar_dataframe_exibicao(df),
+                            use_container_width=True,
+                            hide_index=True,
                         )
-
-                        dados_mapa = montar_dataframe_mapa(leads_normalizados)
-
-                        if not dados_mapa.empty:
-                            st.map(
-                                dados_mapa,
-                                size=20,
-                                color="#10b981",
-                            )
-                        else:
-                            st.warning(
-                                "Os leads foram encontrados, mas nenhum veio com "
-                                "latitude/longitude válida para exibir no mapa."
-                            )
-                            exibir_diagnostico_leads(leads_reais)
-
-                        st.markdown("### 🏢 Lista de Oportunidades Identificadas")
-                        st.divider()
-
-                        for lead in leads_normalizados:
-                            with st.container():
-                                coluna_info, coluna_score = st.columns([3, 1])
-
-                                with coluna_info:
-                                    st.markdown(f"**🏢 {lead['nome']}**")
-                                    st.caption(f"🏭 Segmento: {lead['segmento']}")
-                                    st.caption(f"📝 {lead['detalhes']}")
-
-                                with coluna_score:
-                                    st.info(
-                                        f"⚡ {formatar_probabilidade(lead['probabilidade'])}"
-                                    )
-
-                                st.divider()
 
                 except Exception as erro:
-                    st.error(f"Erro ao executar prospecção: {erro}")
-
-                    with st.expander("Diagnóstico técnico do erro"):
-                        st.write("Tipo do erro:", type(erro).__name__)
-                        st.write("Mensagem:", str(erro))
+                    st.error(f"Erro ao buscar leads: {erro}")
+                    with st.expander("Diagnóstico técnico"):
                         st.code(traceback.format_exc())
 
+    with tab_salvos:
+        st.markdown("## 📁 Leads salvos")
+
+        leads_salvos = servico_leads.listar_salvos()
+        df_salvos = leads_para_dataframe(leads_salvos)
+
+        if df_salvos.empty:
+            st.info("Nenhum lead salvo ainda. Rode uma prospecção primeiro.")
         else:
-            st.info(
-                "💡 Digite a cidade na barra lateral e clique em "
-                "'Iniciar Mineração' para ver os leads no mapa."
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                cidades = ["Todos"] + sorted(df_salvos["cidade"].dropna().unique())
+                filtro_cidade = st.selectbox("Filtrar por cidade", cidades)
+
+            with col2:
+                segmentos_opcoes = ["Todos"] + sorted(
+                    df_salvos["segmento"].dropna().unique()
+                )
+                filtro_segmento = st.selectbox("Filtrar por segmento", segmentos_opcoes)
+
+            with col3:
+                status_opcoes = ["Todos"] + sorted(df_salvos["status"].dropna().unique())
+                filtro_status = st.selectbox("Filtrar por status", status_opcoes)
+
+            df_filtrado = df_salvos.copy()
+
+            if filtro_cidade != "Todos":
+                df_filtrado = df_filtrado[df_filtrado["cidade"] == filtro_cidade]
+
+            if filtro_segmento != "Todos":
+                df_filtrado = df_filtrado[df_filtrado["segmento"] == filtro_segmento]
+
+            if filtro_status != "Todos":
+                df_filtrado = df_filtrado[df_filtrado["status"] == filtro_status]
+
+            st.success(f"{len(df_filtrado)} lead(s) exibido(s).")
+
+            st.dataframe(
+                preparar_dataframe_exibicao(df_filtrado),
+                use_container_width=True,
+                hide_index=True,
             )
 
-    # ========================================================
-    # ABA: ANALYTICS
-    # ========================================================
+            st.divider()
+            st.markdown("### Atualizar status do lead")
 
-    with tab_analytics:
-        st.markdown("### 🤖 Aprendizado do Robô Minerador")
-        st.write("Regras extraídas da planilha de histórico de fretes.")
+            nomes_leads = sorted(df_salvos["nome_empresa"].dropna().unique())
 
-        try:
-            regras_aprendidas = obter_regras_aprendidas(robo_minerador)
+            col_a, col_b, col_c = st.columns([3, 2, 1])
 
-            if regras_aprendidas:
-                st.success(
-                    f"Robô Minerador carregado com sucesso. "
-                    f"{len(regras_aprendidas)} região(ões) aprendida(s)."
-                )
+            with col_a:
+                nome_escolhido = st.selectbox("Lead", nomes_leads)
 
-                df_regras = pd.DataFrame(regras_aprendidas)
+            with col_b:
+                novo_status = st.selectbox("Novo status", STATUS_LEAD)
+
+            with col_c:
+                st.write("")
+                st.write("")
+
+                if st.button("Salvar status"):
+                    atualizado = servico_leads.atualizar_status_lead(
+                        nome_empresa=nome_escolhido,
+                        novo_status=novo_status,
+                    )
+
+                    if atualizado:
+                        st.success("Status atualizado. Recarregue a página para ver.")
+                    else:
+                        st.error("Não consegui atualizar o status.")
+
+            csv = df_filtrado.to_csv(index=False).encode("utf-8-sig")
+
+            st.download_button(
+                "⬇️ Exportar leads filtrados",
+                data=csv,
+                file_name="leads_filtrados.csv",
+                mime="text/csv",
+            )
+
+    with tab_mapa:
+        st.markdown("## 🗺️ Mapa comercial")
+
+        leads_salvos = servico_leads.listar_salvos()
+        df_salvos = leads_para_dataframe(leads_salvos)
+
+        if df_salvos.empty:
+            st.info("Nenhum lead salvo para exibir no mapa.")
+        else:
+            df_mapa = montar_mapa(df_salvos)
+
+            if df_mapa.empty:
+                st.warning("Os leads salvos não possuem coordenadas válidas.")
+            else:
+                st.map(df_mapa)
 
                 st.dataframe(
-                    df_regras,
+                    preparar_dataframe_exibicao(df_salvos),
                     use_container_width=True,
                     hide_index=True,
                 )
-            else:
-                st.warning("Nenhuma regra foi aprendida a partir da planilha.")
 
-        except Exception as erro:
-            st.error(f"Erro ao exibir regras aprendidas: {erro}")
+    with tab_cotacao:
+        st.markdown("## 💰 Cotação")
 
-            with st.expander("Diagnóstico técnico do erro"):
-                st.code(traceback.format_exc())
+        st.warning(
+            "O módulo de cotação foi colocado como secundário nesta versão. "
+            "O foco atual do MVP é prospecção automática de leads."
+        )
 
-        st.divider()
+        st.info(
+            "Próxima etapa técnica: refatorar a cotação para não depender mais "
+            "diretamente do RobOMineradorExcel nem de planilha obrigatória."
+        )
 
-        st.markdown("### 📊 Dados brutos da planilha")
+    with tab_analytics:
+        st.markdown("## 📊 Analytics comercial")
 
-        try:
-            df_view = carregar_dados_brutos_fretes(caminho_base)
+        leads_salvos = servico_leads.listar_salvos()
+        df = leads_para_dataframe(leads_salvos)
 
+        if df.empty:
+            st.info("Nenhum dado de leads disponível ainda.")
+        else:
+            total_leads = len(df)
+            score_medio = df["score_oportunidade"].mean()
+            cidades_unicas = df["cidade"].nunique()
+            segmentos_unicos = df["segmento"].nunique()
+            leads_com_email = df["email"].astype(str).str.strip().ne("").sum()
+            leads_com_site = df["site"].astype(str).str.strip().ne("").sum()
+            leads_com_telefone = df["telefone"].astype(str).str.strip().ne("").sum()
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            col1.metric("Total de leads", total_leads)
+            col2.metric("Score médio", f"{score_medio:.1f}")
+            col3.metric("Com e-mail", leads_com_email)
+            col4.metric("Com telefone", leads_com_telefone)
+
+            col5, col6, col7 = st.columns(3)
+
+            col5.metric("Com site", leads_com_site)
+            col6.metric("Cidades", cidades_unicas)
+            col7.metric("Segmentos", segmentos_unicos)
+
+            st.divider()
+
+            st.markdown("### Leads por segmento")
+            st.bar_chart(df["segmento"].value_counts())
+
+            st.markdown("### Leads por cidade")
+            st.bar_chart(df["cidade"].value_counts())
+
+            st.markdown("### Leads por status")
+            st.bar_chart(df["status"].value_counts())
+
+            st.markdown("### Dados completos")
             st.dataframe(
-                df_view,
+                preparar_dataframe_exibicao(df),
                 use_container_width=True,
+                hide_index=True,
             )
 
-        except Exception as erro:
-            st.warning(f"Não consegui exibir os dados brutos da planilha: {erro}")
-
-            with st.expander("Diagnóstico técnico do erro"):
-                st.code(traceback.format_exc())
-
-
-# ============================================================
-# ENTRYPOINT
-# ============================================================
 
 if __name__ == "__main__":
     main()
