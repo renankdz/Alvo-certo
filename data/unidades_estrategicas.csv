@@ -1,0 +1,33 @@
+empresa_mae,tipo_unidade,nome_unidade,cidade,estado,regional,segmento,frete_alvo,potencial_logistico,dificuldade_acesso,observacoes
+Ambev,Cervejaria,Cervejaria Jaguariúna,Jaguariúna,São Paulo,Regional São Paulo,Bebidas,Transferência,Alto,Alta,Uma das maiores operações industriais próximas de Campinas
+Ambev,Cervejaria,Cervejaria Agudos,Agudos,São Paulo,Regional São Paulo,Bebidas,Transferência,Alto,Alta,Polo de escoamento no centro do estado
+Ambev,Cervejaria,Cervejaria Jacareí,Jacareí,São Paulo,Regional São Paulo,Bebidas,Transferência,Alto,Alta,Abastece Vale do Paraíba e litoral
+Ambev,CDD,CDD Piracicaba,Piracicaba,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Operação local de distribuição
+Ambev,CDD,CDD Campinas/Paulínia,Paulínia,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Grande operação logística próxima a Campinas
+Ambev,CDD,CDD Guarulhos,Guarulhos,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Operação na Grande São Paulo
+Ambev,CDD,CDD Diadema,Diadema,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Operação ABC paulista
+Ambev,CDD,CDD Santos,Santos,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Médio,Média,Distribuição no litoral paulista
+Ambev,CDD,CDD São José dos Campos,São José dos Campos,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Operação Vale do Paraíba
+Ambev,CDD,CDD Ribeirão Preto,Ribeirão Preto,São Paulo,Regional São Paulo,Bebidas,Distribuição urbana,Alto,Média,Interior paulista
+Ambev,Cervejaria,Cervejaria Ponta Grossa,Ponta Grossa,Paraná,Regional Sul,Bebidas,Transferência,Alto,Alta,Polo central de distribuição para o Sul
+Ambev,Cervejaria,Cervejaria Viamão,Viamão,Rio Grande do Sul,Regional Sul,Bebidas,Transferência,Alto,Alta,Abastece Grande Porto Alegre
+Ambev,Cervejaria,Cervejaria Lages,Lages,Santa Catarina,Regional Sul,Bebidas,Transferência,Alto,Alta,Operação industrial em Santa Catarina
+Ambev,CDD,CDD Curitiba,Curitiba,Paraná,Regional Sul,Bebidas,Distribuição urbana,Alto,Média,CDD relevante no Paraná
+Ambev,CDD,CDD Joinville,Joinville,Santa Catarina,Regional Sul,Bebidas,Distribuição urbana,Médio,Média,CDD relevante em Santa Catarina
+Ambev,CDD,CDD Porto Alegre,Porto Alegre,Rio Grande do Sul,Regional Sul,Bebidas,Distribuição urbana,Alto,Média,CDD relevante no Rio Grande do Sul
+Ambev,Cervejaria,Cervejaria Campo Grande,Campo Grande,Rio de Janeiro,Regional RJ/ES,Bebidas,Transferência,Alto,Alta,Fábrica na Zona Oeste do Rio
+Ambev,CDD,CDD Jacarepaguá,Rio de Janeiro,Rio de Janeiro,Regional RJ/ES,Bebidas,Distribuição urbana,Alto,Média,Distribuição urbana no Rio de Janeiro
+Ambev,CDD,CDD Viana,Viana,Espírito Santo,Regional RJ/ES,Bebidas,Distribuição urbana,Médio,Média,Operação Vitória/Viana
+Ambev,Cervejaria,Cervejaria Itapissuma,Itapissuma,Pernambuco,Regional Nordeste,Bebidas,Transferência,Alto,Alta,Polo estratégico do Nordeste
+Ambev,Cervejaria,Cervejaria da Bahia,Camaçari,Bahia,Regional Nordeste,Bebidas,Transferência,Alto,Alta,Operação industrial na Bahia
+Ambev,Cervejaria,Cervejaria Aquiraz,Aquiraz,Ceará,Regional Nordeste,Bebidas,Transferência,Alto,Alta,Operação industrial no Ceará
+Ambev,CDD,CDD Salvador,Salvador,Bahia,Regional Nordeste,Bebidas,Distribuição urbana,Alto,Média,CDD relevante na Bahia
+Ambev,CDD,CDD Recife,Recife,Pernambuco,Regional Nordeste,Bebidas,Distribuição urbana,Alto,Média,CDD relevante em Pernambuco
+Ambev,CDD,CDD Fortaleza,Fortaleza,Ceará,Regional Nordeste,Bebidas,Distribuição urbana,Alto,Média,CDD relevante no Ceará
+Ambev,Cervejaria,Cervejaria Brasília,Ceilândia,Distrito Federal,Regional Centro-Oeste/Norte,Bebidas,Transferência,Alto,Alta,Operação industrial no DF
+Ambev,Cervejaria,Cervejaria Cuiabá,Cuiabá,Mato Grosso,Regional Centro-Oeste/Norte,Bebidas,Transferência,Alto,Alta,Operação industrial em Mato Grosso
+Ambev,Cervejaria,Cervejaria Cebrasa,Anápolis,Goiás,Regional Centro-Oeste/Norte,Bebidas,Transferência,Alto,Alta,Operação industrial em Goiás
+Ambev,Cervejaria,Cervejaria Manaus,Manaus,Amazonas,Regional Centro-Oeste/Norte,Bebidas,Transferência,Alto,Alta,Operação industrial no Amazonas
+Ambev,CDD,CDD Goiânia,Goiânia,Goiás,Regional Centro-Oeste/Norte,Bebidas,Distribuição urbana,Alto,Média,CDD relevante em Goiás
+Ambev,CDD,CDD Campo Grande,Campo Grande,Mato Grosso do Sul,Regional Centro-Oeste/Norte,Bebidas,Distribuição urbana,Médio,Média,CDD relevante no MS
+Ambev,CDD,CDD Belém,Belém,Pará,Regional Centro-Oeste/Norte,Bebidas,Distribuição urbana,Médio,Média,CDD relevante no Pará
