@@ -17,7 +17,7 @@ def new_func():
         caminho_planilha = os.path.join(caminho_atual, nome_arquivo)
 
         # 2. Ligamos o Robô Minerador passando o caminho correto da planilha
-        robo_minerador = RobOMineradorExcel(caminho_excel=caminho_planilha)
+        robo_minerador = RobOMineradorExcel(caminho_excel=caminho_planilha) # pyright: ignore[reportAbstractUsage]
 
         # 3. Ligamos o Motor de Cotação
         motor = CotacaoEngine(repositorio_regras=robo_minerador)

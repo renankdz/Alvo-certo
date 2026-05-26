@@ -35,10 +35,10 @@ class BrasilIOCNPJAdapter:
         }
 
         if termo:
-            params["search"] = termo
+            params["search"] = termo  # type: ignore
 
         if uf:
-            params["uf"] = uf.upper()
+            params["uf"] = uf.upper()  # type: ignore
 
         dados = self._get(params=params)
 

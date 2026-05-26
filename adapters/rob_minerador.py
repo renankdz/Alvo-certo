@@ -75,9 +75,7 @@ class RobOMineradorExcel(RegraRegiaoRepository):
                 valores_validos = grupo["VALOR_TABELA"].dropna()
 
                 taxa_entrega_media = (
-                    float(valores_validos.mean())
-                    if not valores_validos.empty
-                    else 0.0
+                    float(valores_validos.mean()) if not valores_validos.empty else 0.0
                 )
 
                 total_emergencial = grupo["EMERGENCIAL"].apply(eh_sim).sum()
@@ -101,14 +99,12 @@ class RobOMineradorExcel(RegraRegiaoRepository):
                 )
 
             print(
-                f"🤖 Robô Minerador: Sucesso! "
-                f"Aprendi com {len(df)} registros do Excel."
+                f"🤖 Robô Minerador: Sucesso! Aprendi com {len(df)} registros do Excel."
             )
 
         except Exception as erro:
             print(
-                f"❌ Erro ao minerar planilha real: {erro}. "
-                f"Usando dados de segurança."
+                f"❌ Erro ao minerar planilha real: {erro}. Usando dados de segurança."
             )
             self._carregar_dados_simulados_da_imagem()
 
@@ -137,15 +133,12 @@ class RobOMineradorExcel(RegraRegiaoRepository):
     def _extrair_tabela_da_aba(self, df_bruto: pd.DataFrame) -> pd.DataFrame:
         for indice_linha in range(min(len(df_bruto), 30)):
             linha = df_bruto.iloc[indice_linha].tolist()
-            colunas_candidatas = [
-                normalizar_texto(coluna)
-                for coluna in linha
-            ]
+            colunas_candidatas = [normalizar_texto(coluna) for coluna in linha]
 
             if not any(colunas_candidatas):
                 continue
 
-            df = df_bruto.iloc[indice_linha + 1:].copy()
+            df = df_bruto.iloc[indice_linha + 1 :].copy()
             df.columns = colunas_candidatas
 
             df = df.dropna(how="all")
@@ -158,7 +151,7 @@ class RobOMineradorExcel(RegraRegiaoRepository):
             if self._tem_colunas_minimas(df):
                 return self._limpar_dataframe(df)
 
-        #self._exibir_debug_primeiras_linhas(df_bruto)
+        # self._exibir_debug_primeiras_linhas(df_bruto)
 
         raise ValueError(
             "Cabeçalho não encontrado. "
@@ -168,12 +161,10 @@ class RobOMineradorExcel(RegraRegiaoRepository):
     def _padronizar_colunas(self, df: pd.DataFrame) -> pd.DataFrame:
         mapa_colunas = {
             "DATA": "DATA",
-
             "ORIGEM": "ORIGEM",
             "CIDADE ORIGEM": "ORIGEM",
             "ORIGEM/UF": "ORIGEM",
             "CIDADE ORIGEM/UF": "ORIGEM",
-
             "DESTINO": "DESTINO",
             "CIDADE DESTINO": "DESTINO",
             "CIDADE DE DESTINO": "DESTINO",
@@ -182,19 +173,16 @@ class RobOMineradorExcel(RegraRegiaoRepository):
             "MUNICIPIO DE DESTINO": "DESTINO",
             "DESTINO/UF": "DESTINO",
             "CIDADE DESTINO/UF": "DESTINO",
-
             "VALOR TABELA": "VALOR_TABELA",
             "VALOR DA TABELA": "VALOR_TABELA",
             "VALOR_TABELA": "VALOR_TABELA",
             "VALOR": "VALOR_TABELA",
             "VALOR FRETE": "VALOR_TABELA",
             "FRETE": "VALOR_TABELA",
-
             "QUIMICO": "QUIMICO",
             "QUÍMICO": "QUIMICO",
             "PRODUTO QUIMICO": "QUIMICO",
             "PRODUTO QUÍMICO": "QUIMICO",
-
             "EMERGENCIAL": "EMERGENCIAL",
             "URGENTE": "EMERGENCIAL",
             "URGENCIA": "EMERGENCIAL",
@@ -240,9 +228,7 @@ class RobOMineradorExcel(RegraRegiaoRepository):
 
         df["ORIGEM"] = df["ORIGEM"].apply(limpar_regiao)
         df["DESTINO"] = df["DESTINO"].apply(limpar_regiao)
-        df["VALOR_TABELA"] = df["VALOR_TABELA"].apply(
-            normalizar_valor_monetario
-        )
+        df["VALOR_TABELA"] = df["VALOR_TABELA"].apply(normalizar_valor_monetario)
 
         df = df.dropna(subset=["ORIGEM", "DESTINO"])
         df = df[df["ORIGEM"] != ""]
@@ -278,25 +264,28 @@ class RobOMineradorExcel(RegraRegiaoRepository):
             taxa_coleta=15.00,
             restricoes=["Distrito Industrial"],
         )
-def listar_regras_aprendidas(self) -> list[dict]:
-    """
-    Retorna as regras aprendidas em formato exibível no Streamlit.
-    """
 
-    regras = []
+    def listar_regras_aprendidas(self) -> list[dict]:
+        """
+        Retorna as regras aprendidas em formato exibível no Streamlit.
+        """
+        regras = []
 
-    for nome_regiao, regra in self._regras_aprendidas.items():
-        regras.append(
-            {
-                "Região": nome_regiao,
-                "Taxa Coleta": regra.taxa_coleta,
-                "Taxa Entrega": regra.taxa_entrega,
-                "Multiplicador Urgência": regra.multiplicador_urgencia,
-                "Restrições": ", ".join(regra.restricoes)
-                if regra.restricoes
-                else "Nenhuma",
-            }
-        )
+        for nome_regiao, regra in self._regras_aprendidas.items():
+            regras.append(
+                {
+                    "Região": nome_regiao,
+                    "Taxa Coleta": regra.taxa_coleta,
+                    "Taxa Entrega": regra.taxa_entrega,
+                    "Multiplicador Urgência": regra.multiplicador_urgencia,
+                    "Restrições": ", ".join(regra.restricoes)
+                    if regra.restricoes
+                    else "Nenhuma",
+                }
+            )
+
+        return regras
+
     def buscar_por_regiao(self, nome_regiao: str) -> RegraRegiao:
         nome_limpo = limpar_regiao(nome_regiao)
 
@@ -304,5 +293,3 @@ def listar_regras_aprendidas(self) -> list[dict]:
             nome_limpo,
             RegraRegiao(regiao=nome_limpo),
         )
-
-    return regras

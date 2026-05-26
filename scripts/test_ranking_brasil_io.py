@@ -5,8 +5,8 @@ from pathlib import Path
 RAIZ_PROJETO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ_PROJETO))
 
-from adapters.brasil_io_cnpj_adapter import BrasilIOCNPJAdapter
-from application.servico_enriquecimento_cnpj import ServicoEnriquecimentoCNPJ
+from adapters.brasil_io_cnpj_adapter import BrasilIOCNPJAdapter  # noqa: E402
+from application.servico_enriquecimento_cnpj import ServicoEnriquecimentoCNPJ  # noqa: E402
 
 
 def main() -> None:

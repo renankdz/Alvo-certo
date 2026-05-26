@@ -6,7 +6,7 @@ from pathlib import Path
 RAIZ_PROJETO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ_PROJETO))
 
-from application.servico_enriquecimento_cnpj import ServicoEnriquecimentoCNPJ
+from application.servico_enriquecimento_cnpj import ServicoEnriquecimentoCNPJ  # noqa: E402
 
 
 class FakeBrasilIOAdapter:
@@ -87,7 +87,7 @@ def main() -> None:
     print("UF:", uf)
     print("-" * 80)
 
-    servico = ServicoEnriquecimentoCNPJ(brasil_io_adapter=FakeBrasilIOAdapter())
+    servico = ServicoEnriquecimentoCNPJ(brasil_io_adapter=FakeBrasilIOAdapter())  # type: ignore
 
     resultado = servico.enriquecer_lead_por_nome(
         nome_empresa=nome_empresa,

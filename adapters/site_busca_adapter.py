@@ -1,5 +1,6 @@
 import re
 import unicodedata
+import time
 from urllib.parse import urlparse
 
 import requests
@@ -8,11 +9,22 @@ import requests
 class SiteBuscaAdapter:
     def __init__(self):
         self.session = requests.Session()
+        self.intervalo_requisicao = 0.5
+        self._ultima_requisicao = 0.0
         self.session.headers.update(
             {
                 "User-Agent": "AlvoCertoBot/1.0 (contato@alvocerto.com.br)",
             }
         )
+
+    def _respeitar_rate_limit(self) -> None:
+        agora = time.time()
+        diferenca = agora - self._ultima_requisicao
+
+        if diferenca < self.intervalo_requisicao:
+            time.sleep(self.intervalo_requisicao - diferenca)
+
+        self._ultima_requisicao = time.time()
 
     def descobrir_site_provavel(self, nome_empresa: str) -> str:
         nomes_teste = self._gerar_slugs_empresa(nome_empresa)

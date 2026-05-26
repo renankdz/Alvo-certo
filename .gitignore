@@ -3,14 +3,21 @@
 venv/
 env/
 
-# Python cache
+# Python
+domain/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-*_backup.py
+.mypy_cache/
+.ruff_cache/
 
-# Streamlit local
+# VS Code local
+.vscode/settings.json
+
+# Variáveis sensíveis
+.env
+.env.local
 .streamlit/secrets.toml
 
 # Dados sensíveis locais
@@ -22,6 +29,10 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 
-# Arquivos permitidos em data/
+# Backups locais
+*_backup.py
+*.bak
+
+# Manter estes CSVs versionados
 !data/empresas_estrategicas.csv
 !data/unidades_estrategicas.csv
