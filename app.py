@@ -7,21 +7,21 @@ from application.servico_busca_leads import ServicoBuscaLeads
 
 
 st.set_page_config(
-    page_title="Alvo Certo | Prospecção LogTech",
-    page_icon="🎯",
+    page_title="Alvo Certo | ProspecÃ§Ã£o LogTech",
+    page_icon="ðŸŽ¯",
     layout="wide",
 )
 
 
 SEGMENTOS_PADRAO = [
-    "Indústrias",
-    "Fábricas",
+    "IndÃºstrias",
+    "FÃ¡bricas",
     "Transportadoras",
     "Distribuidoras",
-    "Operadores logísticos",
-    "Centros de distribuição",
-    "Metalúrgicas",
-    "Indústrias de alimentos",
+    "Operadores logÃ­sticos",
+    "Centros de distribuiÃ§Ã£o",
+    "MetalÃºrgicas",
+    "IndÃºstrias de alimentos",
     "Bebidas",
     "Embalagens",
     "Atacadistas",
@@ -33,8 +33,8 @@ STATUS_LEAD = [
     "Validado",
     "Contato encontrado",
     "E-mail enviado",
-    "Em negociação",
-    "Cotação enviada",
+    "Em negociaÃ§Ã£o",
+    "CotaÃ§Ã£o enviada",
     "Fechado",
     "Perdido",
 ]
@@ -105,7 +105,7 @@ def eh_conta_estrategica(linha) -> bool:
         ]
     ).upper()
 
-    return "CONTA ESTRATÉGICA" in texto or "CONTA ESTRATEGICA" in texto
+    return "CONTA ESTRATÃ‰GICA" in texto or "CONTA ESTRATEGICA" in texto
 
 
 def preparar_dataframe_base(df: pd.DataFrame) -> pd.DataFrame:
@@ -153,7 +153,7 @@ def preparar_dataframe_base(df: pd.DataFrame) -> pd.DataFrame:
     df["eh_conta_estrategica"] = df.apply(eh_conta_estrategica, axis=1)
 
     df["empresa_mae"] = df["detalhes"].apply(
-        lambda valor: extrair_campo_detalhes(valor, "Empresa mãe")
+        lambda valor: extrair_campo_detalhes(valor, "Empresa mÃ£e")
     )
     df["unidade"] = df["detalhes"].apply(
         lambda valor: extrair_campo_detalhes(valor, "Unidade")
@@ -168,7 +168,7 @@ def preparar_dataframe_base(df: pd.DataFrame) -> pd.DataFrame:
         lambda valor: extrair_campo_detalhes(valor, "Frete alvo")
     )
     df["potencial_logistico"] = df["detalhes"].apply(
-        lambda valor: extrair_campo_detalhes(valor, "Potencial logístico")
+        lambda valor: extrair_campo_detalhes(valor, "Potencial logÃ­stico")
     )
     df["dificuldade_acesso"] = df["detalhes"].apply(
         lambda valor: extrair_campo_detalhes(valor, "Dificuldade de acesso")
@@ -242,23 +242,23 @@ def calcular_score_comercial(linha) -> float:
         "S/A",
         " SA",
         "INDUSTRIA",
-        "INDÚSTRIA",
+        "INDÃšSTRIA",
         "COMERCIO",
-        "COMÉRCIO",
+        "COMÃ‰RCIO",
         "TRANSPORTES",
         "TRANSPORTADORA",
         "LOGISTICA",
-        "LOGÍSTICA",
+        "LOGÃSTICA",
         "DISTRIBUIDORA",
         "ALIMENTOS",
         "METALURGICA",
-        "METALÚRGICA",
+        "METALÃšRGICA",
         "EMBALAGENS",
         "CARGAS",
         "AMBEV",
         "MARS",
         "MONDELEZ",
-        "NESTLÉ",
+        "NESTLÃ‰",
         "NESTLE",
         "BRF",
         "JBS",
@@ -271,17 +271,17 @@ def calcular_score_comercial(linha) -> float:
         score += 10
 
     segmentos_fortes = [
-        "CONTA ESTRATÉGICA",
+        "CONTA ESTRATÃ‰GICA",
         "CONTA ESTRATEGICA",
-        "INDÚSTRIAS",
+        "INDÃšSTRIAS",
         "INDUSTRIAS",
-        "FÁBRICAS",
+        "FÃBRICAS",
         "FABRICAS",
         "TRANSPORTADORAS",
         "DISTRIBUIDORAS",
-        "OPERADORES LOGÍSTICOS",
+        "OPERADORES LOGÃSTICOS",
         "OPERADORES LOGISTICOS",
-        "CENTROS DE DISTRIBUIÇÃO",
+        "CENTROS DE DISTRIBUIÃ‡ÃƒO",
         "CENTROS DE DISTRIBUICAO",
     ]
 
@@ -292,16 +292,16 @@ def calcular_score_comercial(linha) -> float:
         "DISTRITO INDUSTRIAL",
         "PARQUE INDUSTRIAL",
         "PARQUE DAS INDUSTRIAS",
-        "PARQUE DAS INDÚSTRIAS",
+        "PARQUE DAS INDÃšSTRIAS",
         "CIDADE INDUSTRIAL",
         "ZONA INDUSTRIAL",
         "AREA INDUSTRIAL",
-        "ÁREA INDUSTRIAL",
+        "ÃREA INDUSTRIAL",
         "BAIRRO",
         "RUA ",
         "AVENIDA ",
         "ROTATORIA",
-        "ROTATÓRIA",
+        "ROTATÃ“RIA",
         "PONTO COLETA",
         "CORREIOS",
         "GARAGEM",
@@ -320,7 +320,7 @@ def calcular_score_comercial(linha) -> float:
 
 def classificar_prioridade(score: float) -> str:
     if score >= 80:
-        return "Prioritário"
+        return "PrioritÃ¡rio"
 
     if score >= 60:
         return "Quente"
@@ -470,8 +470,8 @@ def filtrar_leads_prioritarios(
 
 
 def main():
-    st.title("🎯 Alvo Certo")
-    st.subheader("Automação de prospecção comercial para LogTech")
+    st.title("Alvo Certo")
+    st.subheader("AutomaÃ§Ã£o de prospecÃ§Ã£o comercial para LogTech")
 
     servico_leads = ServicoBuscaLeads()
 
@@ -484,17 +484,17 @@ def main():
         tab_analytics,
     ) = st.tabs(
         [
-            "📡 Prospecção Automática",
-            "🏢 Contas Estratégicas",
-            "🔥 Leads Prioritários",
-            "📁 Leads Salvos",
-            "🗺️ Mapa Comercial",
-            "📊 Analytics",
+            "Prospeco Automtica",
+            "Contas Estratgicas",
+            "Leads Prioritrios",
+            "Leads Salvos",
+            "Mapa Comercial",
+            "Analytics",
         ]
     )
 
     with tab_prospeccao:
-        st.markdown("## 📡 Buscar novos leads")
+        st.markdown("## Buscar novos leads")
 
         col1, col2, col3 = st.columns([2, 2, 1])
 
@@ -516,14 +516,14 @@ def main():
             "Segmentos",
             SEGMENTOS_PADRAO,
             default=[
-                "Indústrias",
-                "Fábricas",
+                "IndÃºstrias",
+                "FÃ¡bricas",
                 "Transportadoras",
                 "Distribuidoras",
             ],
         )
 
-        if st.button("🚀 Buscar e salvar leads"):
+        if st.button("Buscar e salvar leads"):
             if not cidade.strip() or not estado.strip():
                 st.warning("Informe cidade e estado.")
             elif not segmentos:
@@ -558,23 +558,23 @@ def main():
 
                 except Exception as erro:
                     st.error(f"Erro ao buscar leads: {erro}")
-                    with st.expander("Diagnóstico técnico"):
+                    with st.expander("DiagnÃ³stico tÃ©cnico"):
                         st.code(traceback.format_exc())
 
     with tab_contas:
-        st.markdown("## 🏢 Contas estratégicas")
+        st.markdown("## ðŸ¢ Contas estratÃ©gicas")
 
         leads_salvos = servico_leads.listar_salvos()
         df_salvos = leads_para_dataframe(leads_salvos)
 
         if df_salvos.empty:
-            st.info("Nenhuma conta estratégica carregada ainda.")
+            st.info("Nenhuma conta estratÃ©gica carregada ainda.")
         else:
             df_contas = df_salvos[df_salvos["eh_conta_estrategica"]].copy()
 
             if df_contas.empty:
                 st.info(
-                    "Nenhuma conta estratégica encontrada no CSV. "
+                    "Nenhuma conta estratÃ©gica encontrada no CSV. "
                     "Rode o script scripts/processar_unidades_estrategicas.py."
                 )
             else:
@@ -615,7 +615,7 @@ def main():
                 col1, col2, col3, col4 = st.columns(4)
 
                 with col1:
-                    filtro_empresa = st.selectbox("Empresa mãe", empresas)
+                    filtro_empresa = st.selectbox("Empresa mÃ£e", empresas)
 
                 with col2:
                     filtro_regional = st.selectbox("Regional", regionais)
@@ -674,12 +674,12 @@ def main():
 
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("Contas filtradas", total)
-                m2.metric("Transferência", int(transferencia))
-                m3.metric("Distribuição urbana", int(distribuicao))
+                m2.metric("TransferÃªncia", int(transferencia))
+                m3.metric("DistribuiÃ§Ã£o urbana", int(distribuicao))
                 m4.metric("Com enriquecimento", int(enriquecidas))
 
                 m5, _, _, _ = st.columns(4)
-                m5.metric("Score médio", f"{score_medio:.1f}" if total else "0")
+                m5.metric("Score mÃ©dio", f"{score_medio:.1f}" if total else "0")
 
                 st.divider()
 
@@ -697,26 +697,26 @@ def main():
                 csv_contas = df_filtrado.to_csv(index=False).encode("utf-8-sig")
 
                 st.download_button(
-                    "⬇️ Exportar contas estratégicas",
+                    "â¬‡ï¸ Exportar contas estratÃ©gicas",
                     data=csv_contas,
                     file_name="contas_estrategicas_filtradas.csv",
                     mime="text/csv",
                 )
 
     with tab_prioritarios:
-        st.markdown("## 🔥 Leads prioritários")
+        st.markdown("## ðŸ”¥ Leads prioritÃ¡rios")
 
         leads_salvos = servico_leads.listar_salvos()
         df_salvos = leads_para_dataframe(leads_salvos)
 
         if df_salvos.empty:
-            st.info("Nenhum lead salvo ainda. Rode uma prospecção primeiro.")
+            st.info("Nenhum lead salvo ainda. Rode uma prospecÃ§Ã£o primeiro.")
         else:
             col1, col2, col3 = st.columns([1, 1, 2])
 
             with col1:
                 score_minimo = st.slider(
-                    "Score mínimo",
+                    "Score mÃ­nimo",
                     min_value=0,
                     max_value=100,
                     value=55,
@@ -760,7 +760,7 @@ def main():
 
             m1, m2, m3, m4 = st.columns(4)
 
-            m1.metric("Leads prioritários", total_prioritarios)
+            m1.metric("Leads prioritÃ¡rios", total_prioritarios)
             m2.metric("Com e-mail", int(com_email))
             m3.metric("Com telefone", int(com_telefone))
             m4.metric("Com CNPJ", int(com_cnpj))
@@ -771,7 +771,7 @@ def main():
             st.divider()
 
             if df_prioritarios.empty:
-                st.warning("Nenhum lead atingiu os critérios de prioridade.")
+                st.warning("Nenhum lead atingiu os critÃ©rios de prioridade.")
             else:
                 st.dataframe(
                     preparar_dataframe_exibicao(df_prioritarios),
@@ -784,20 +784,20 @@ def main():
                 )
 
                 st.download_button(
-                    "⬇️ Exportar leads prioritários",
+                    "â¬‡ï¸ Exportar leads prioritÃ¡rios",
                     data=csv_prioritarios,
                     file_name="leads_prioritarios.csv",
                     mime="text/csv",
                 )
 
     with tab_salvos:
-        st.markdown("## 📁 Leads salvos")
+        st.markdown("## Leads salvos")
 
         leads_salvos = servico_leads.listar_salvos()
         df_salvos = leads_para_dataframe(leads_salvos)
 
         if df_salvos.empty:
-            st.info("Nenhum lead salvo ainda. Rode uma prospecção primeiro.")
+            st.info("Nenhum lead salvo ainda. Rode uma prospecÃ§Ã£o primeiro.")
         else:
             col1, col2, col3 = st.columns(3)
 
@@ -846,7 +846,7 @@ def main():
             )
 
             if not nomes_leads:
-                st.warning("Nenhum lead com nome válido para atualizar status.")
+                st.warning("Nenhum lead com nome vÃ¡lido para atualizar status.")
             else:
                 col_a, col_b, col_c = st.columns([3, 2, 1])
 
@@ -867,21 +867,21 @@ def main():
                         )
 
                         if atualizado:
-                            st.success("Status atualizado. Recarregue a página para ver.")
+                            st.success("Status atualizado. Recarregue a pÃ¡gina para ver.")
                         else:
-                            st.error("Não consegui atualizar o status.")
+                            st.error("NÃ£o consegui atualizar o status.")
 
             csv = df_filtrado.to_csv(index=False).encode("utf-8-sig")
 
             st.download_button(
-                "⬇️ Exportar leads filtrados",
+                "â¬‡ï¸ Exportar leads filtrados",
                 data=csv,
                 file_name="leads_filtrados.csv",
                 mime="text/csv",
             )
 
     with tab_mapa:
-        st.markdown("## 🗺️ Mapa comercial")
+        st.markdown("## Mapa comercial")
 
         leads_salvos = servico_leads.listar_salvos()
         df_salvos = leads_para_dataframe(leads_salvos)
@@ -892,7 +892,7 @@ def main():
             df_mapa = montar_mapa(df_salvos)
 
             if df_mapa.empty:
-                st.warning("Os leads salvos não possuem coordenadas válidas.")
+                st.warning("Os leads salvos nÃ£o possuem coordenadas vÃ¡lidas.")
             else:
                 st.map(df_mapa)
 
@@ -903,13 +903,13 @@ def main():
                 )
 
     with tab_analytics:
-        st.markdown("## 📊 Analytics comercial")
+        st.markdown("## Analytics comercial")
 
         leads_salvos = servico_leads.listar_salvos()
         df = leads_para_dataframe(leads_salvos)
 
         if df.empty:
-            st.info("Nenhum dado de leads disponível ainda.")
+            st.info("Nenhum dado de leads disponÃ­vel ainda.")
         else:
             total_leads = len(df)
             total_contas = int(df["eh_conta_estrategica"].sum())
@@ -924,8 +924,8 @@ def main():
             col1, col2, col3, col4 = st.columns(4)
 
             col1.metric("Total de leads", total_leads)
-            col2.metric("Contas estratégicas", total_contas)
-            col3.metric("Score comercial médio", f"{score_medio:.1f}")
+            col2.metric("Contas estratÃ©gicas", total_contas)
+            col3.metric("Score comercial mÃ©dio", f"{score_medio:.1f}")
             col4.metric("Com e-mail", int(leads_com_email))
 
             col5, col6, col7, col8 = st.columns(4)
@@ -934,6 +934,7 @@ def main():
             col6.metric("Com site", int(leads_com_site))
             col7.metric("Com CNPJ", int(leads_com_cnpj))
             col8.metric("Cidades", cidades_unicas)
+            st.metric("Segmentos", segmentos_unicos)
 
             st.divider()
 

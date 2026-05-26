@@ -1,8 +1,27 @@
+# Ambiente virtual
 .venv/
+venv/
+env/
+
+# Python cache
 __pycache__/
 *.pyc
-.mypy_cache/
-.ruff_cache/
-temp_planilha.xlsx
-.env
-cotacoes_historico.xlsx
+*.pyo
+*.pyd
+*_backup.py
+
+# Streamlit local
+.streamlit/secrets.toml
+
+# Dados sensíveis locais
+data/leads_prospectados.csv
+data/enriquecimento_manual.csv
+data/alvo_certo.db
+data/cache_cidades.json
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Arquivos permitidos em data/
+!data/empresas_estrategicas.csv
+!data/unidades_estrategicas.csv
