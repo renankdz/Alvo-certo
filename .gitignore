@@ -1,26 +1,26 @@
-# Ambiente virtual
+# Virtual environments
 .venv/
 venv/
 env/
 
 # Python
-domain/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
+.pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-# VS Code local
+# Local editor config
 .vscode/settings.json
 
-# Variáveis sensíveis
+# Secrets
 .env
 .env.local
 .streamlit/secrets.toml
 
-# Dados sensíveis locais
+# Local sensitive data
 data/leads_prospectados.csv
 data/enriquecimento_manual.csv
 data/alvo_certo.db
@@ -28,11 +28,20 @@ data/cache_cidades.json
 data/*.db
 data/*.sqlite
 data/*.sqlite3
+backend/data/*.db
+backend/data/*.sqlite
+backend/data/*.sqlite3
+backend/data/cache_cidades.json
+backend/data/leads_prospectados.csv
+backend/data/enriquecimento_manual.csv
+backend/data/exports/
 
-# Backups locais
+# Local backups
 *_backup.py
 *.bak
 
-# Manter estes CSVs versionados
+# Reference CSVs that can stay versioned
 !data/empresas_estrategicas.csv
 !data/unidades_estrategicas.csv
+!backend/data/empresas_estrategicas.csv
+!backend/data/unidades_estrategicas.csv

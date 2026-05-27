@@ -61,6 +61,75 @@ class CSVLeadRepository:
 
         return self._filtrar_leads_validos(leads)
 
+    def listar_filtrado(
+        self,
+        status: str | None = None,
+        cidade: str | None = None,
+        estado: str | None = None,
+        segmento: str | None = None,
+        prioridade_minima: float | None = None,
+        com_contato: bool | None = None,
+        com_cnpj: bool | None = None,
+        limite: int = 100,
+        offset: int = 0,
+    ) -> list[LeadIndustria]:
+        leads = self.listar_leads()
+
+        if status:
+            leads = [lead for lead in leads if self._normalizar_texto(lead.status) == self._normalizar_texto(status)]
+
+        if cidade:
+            leads = [lead for lead in leads if self._normalizar_texto(lead.cidade) == self._normalizar_texto(cidade)]
+
+        if estado:
+            leads = [lead for lead in leads if self._normalizar_texto(lead.estado) == self._normalizar_texto(estado)]
+
+        if segmento:
+            segmento_normalizado = self._normalizar_texto(segmento)
+            leads = [
+                lead
+                for lead in leads
+                if segmento_normalizado in self._normalizar_texto(lead.segmento)
+            ]
+
+        if prioridade_minima is not None:
+            leads = [
+                lead
+                for lead in leads
+                if float(getattr(lead, "score_oportunidade", 0) or 0) >= prioridade_minima
+            ]
+
+        if com_contato is not None:
+            leads = [
+                lead
+                for lead in leads
+                if self._lead_tem_contato(lead) is com_contato
+            ]
+
+        if com_cnpj is not None:
+            leads = [
+                lead
+                for lead in leads
+                if self._texto_valido(getattr(lead, "cnpj", "")) is com_cnpj
+            ]
+
+        return leads[max(offset, 0) : max(offset, 0) + max(limite, 1)]
+
+    def obter_por_id(self, lead_id: str) -> LeadIndustria | None:
+        return self._buscar_por_id(lead_id)
+
+    def obter_id_publico(self, lead: LeadIndustria) -> str:
+        return self._gerar_id_lead(lead)
+
+    def atualizar_status_por_id(self, lead_id: str, novo_status: str) -> bool:
+        lead = self._buscar_por_id(lead_id)
+        if not lead:
+            return False
+
+        lead.status = novo_status
+        self._upsert_lead(lead)
+        return True
+
     def atualizar_status(self, nome_empresa: str, novo_status: str) -> bool:
         nome_normalizado = self._normalizar_texto(nome_empresa)
         atualizado = False
@@ -468,3 +537,9 @@ class CSVLeadRepository:
             return False
 
         return texto.lower() not in {"nan", "none", "null", "0"}
+
+    def _lead_tem_contato(self, lead: LeadIndustria) -> bool:
+        return any(
+            self._texto_valido(getattr(lead, campo, ""))
+            for campo in ("email", "telefone", "site")
+        )

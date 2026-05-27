@@ -38,7 +38,7 @@ class ServicoContasEstrategicas:
 
                 total_buscas += 1
 
-                resultados = self.osm_adapter.buscar_empresas_por_cidade( # type: ignore
+                resultados = self.osm_adapter.buscar_empresas_por_cidade(  # type: ignore
                     cidade=cidade_query,
                     categoria=empresa_mae,
                     limite=limite_por_empresa_cidade,
@@ -46,7 +46,7 @@ class ServicoContasEstrategicas:
 
                 for resultado in resultados:
                     lead = self._converter_para_lead_estrategico(
-                        resultado=resultado,
+                        resultado=resultado,  # type: ignore
                         empresa=empresa,
                         cidade=cidade,
                         estado=estado,
@@ -67,9 +67,7 @@ class ServicoContasEstrategicas:
 
     def _carregar_empresas_estrategicas(self) -> list[dict]:
         if not self.caminho_empresas.exists():
-            raise FileNotFoundError(
-                f"Arquivo não encontrado: {self.caminho_empresas}"
-            )
+            raise FileNotFoundError(f"Arquivo não encontrado: {self.caminho_empresas}")
 
         empresas = []
 
