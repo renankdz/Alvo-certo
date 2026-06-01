@@ -2,9 +2,11 @@
 
 from collections import Counter
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from adapters.csv_lead_repository import CSVLeadRepository
+from backend.app.models import User
+from backend.security.dependencies import require_permission
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -17,7 +19,7 @@ def _repo() -> CSVLeadRepository:
 
 
 @router.get("/overview")
-def overview():
+def overview(current_user: User = require_permission("analytics:view")):
     leads = _repo().listar_leads()
     total = len(leads)
     com_cnpj = sum(1 for lead in leads if str(lead.cnpj or "").strip())
@@ -48,26 +50,23 @@ def overview():
 
 
 @router.get("/funnel")
-def funnel():
+def funnel(current_user: User = require_permission("analytics:view")):
     leads = _repo().listar_leads()
     return _contagem([lead.status or "Sem status" for lead in leads])
 
 
 @router.get("/by-city")
-def by_city():
+def by_city(current_user: User = require_permission("analytics:view")):
     leads = _repo().listar_leads()
     return _contagem([lead.cidade or "Sem cidade" for lead in leads])
 
 
 @router.get("/by-segment")
-def by_segment():
+def by_segment(current_user: User = require_permission("analytics:view")):
     leads = _repo().listar_leads()
     return _contagem([lead.segmento or "Sem segmento" for lead in leads])
 
 
 def _contagem(valores: list[str]) -> list[dict[str, object]]:
     contador = Counter(valores)
-    return [
-        {"name": nome, "total": total}
-        for nome, total in contador.most_common()
-    ]
+    return [{"name": nome, "total": total} for nome, total in contador.most_common()]

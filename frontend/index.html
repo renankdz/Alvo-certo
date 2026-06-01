@@ -9,68 +9,8 @@
 </head>
 
 <body>
-    <header class="site-header">
-        <div class="container">
-            <h1>Alvo Certo</h1>
-            <p>Pesquisa de prospects logísticos com pontuação e prioridade.</p>
-        </div>
-    </header>
-
-    <main class="container">
-        <section class="search-panel">
-            <div class="tabs" role="tablist">
-                <button class="tab-button active" type="button" data-tab="prospection">Prospecção</button>
-                <button class="tab-button" type="button" data-tab="saved">Leads salvos</button>
-            </div>
-
-            <div id="prospection-panel" class="tab-panel">
-                <h2>Buscar leads de prospecção</h2>
-                <form id="search-form">
-                    <div class="form-row">
-                        <label for="uf">UF</label>
-                        <input id="uf" name="uf" type="text" maxlength="2" value="MG" required />
-                    </div>
-                    <div class="form-row">
-                        <label for="cidade">Cidade</label>
-                        <input id="cidade" name="cidade" type="text" value="Contagem" required />
-                    </div>
-                    <div class="form-row">
-                        <label for="segmento">Segmento</label>
-                        <input id="segmento" name="segmento" type="text" value="industria" />
-                    </div>
-                    <div class="form-row">
-                        <label for="limite">Limite</label>
-                        <input id="limite" name="limite" type="number" min="1" max="100" value="20" />
-                    </div>
-                    <div class="form-row">
-                        <label for="score_minimo">Score mínimo</label>
-                        <input id="score_minimo" name="score_minimo" type="number" min="0" max="100" value="40" />
-                    </div>
-                    <div class="form-actions">
-                        <button type="submit">Buscar</button>
-                    </div>
-                </form>
-            </div>
-
-            <div id="saved-panel" class="tab-panel hidden">
-                <h2>Leads salvos</h2>
-                <div class="saved-actions">
-                    <button id="refresh-saved" class="secondary-button" type="button">Atualizar lista</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="results" id="results">
-            <div class="placeholder">Use a aba Prospecção para buscar leads ou a aba Leads salvos para carregar a lista
-                existente.</div>
-        </section>
-    </main>
-
-    <footer class="site-footer">
-        <div class="container">API backend esperada em <strong>http://localhost:8000</strong></div>
-    </footer>
-
-    <script type="module" src="/src/main.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>

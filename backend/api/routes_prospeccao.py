@@ -1,10 +1,12 @@
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from backend.app.application.prospecting_pipeline import ProspectingPipeline
 from backend.app.domain import ProspectingFilters
+from backend.app.models import User
+from backend.security.dependencies import get_current_active_user, require_permission
 
 router = APIRouter(prefix="/prospection", tags=["prospection"])
 
@@ -28,6 +30,7 @@ class ProspectLeadResponse(BaseModel):
 
 @router.get("/", response_model=list[ProspectLeadResponse])
 def prospects(
+    current_user: User = require_permission("prospection:run"),
     uf: str = Query(..., min_length=2, max_length=2),
     cidade: str = Query(..., min_length=2),
     segmento: Optional[str] = None,

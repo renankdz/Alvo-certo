@@ -2,11 +2,14 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from adapters.csv_lead_repository import CSVLeadRepository
 from backend.app.application.servico_qualificacao_leads import ServicoQualificacaoLeads
+from backend.app.models import User
+from backend.security.dependencies import get_current_active_user, require_permission
 from domain.entities import LeadIndustria
 
 router = APIRouter(prefix="/leads", tags=["leads"])
@@ -39,6 +42,35 @@ class LeadResponse(BaseModel):
 class LeadListResponse(BaseModel):
     total: int
     items: list[LeadResponse]
+
+
+class LeadCreateRequest(BaseModel):
+    nome_empresa: str
+    segmento: str
+    cidade: str
+    estado: str
+    latitude: float = 0.0
+    longitude: float = 0.0
+    endereco: str = ""
+    telefone: str = ""
+    email: str = ""
+    site: str = ""
+    cnpj: str = ""
+    razao_social: str = ""
+    nome_fantasia: str = ""
+    cnae: str = ""
+    porte: str = ""
+    situacao_cadastral: str = ""
+    origem: str = "OpenStreetMap"
+    fonte: str = "OpenStreetMap"
+    status: str = "Novo"
+    score_oportunidade: float = 0.0
+    score_prioridade: float = 0.0
+    probabilidade_fechar: float = 0.0
+    detalhes: str = ""
+    data_prospeccao: str = ""
+    origem_enriquecimento: str = ""
+    observacoes_comerciais: str = ""
 
 
 class StatusUpdateRequest(BaseModel):
@@ -130,6 +162,14 @@ def list_leads(
     )
 
 
+@router.post("/", response_model=LeadResponse, status_code=201)
+def create_lead(request: LeadCreateRequest):
+    repo = _repo()
+    lead = LeadIndustria(**request.dict())
+    repo.salvar_leads([lead])
+    return _lead_response(repo, lead)
+
+
 @router.get("/{lead_id}", response_model=LeadResponse)
 def get_lead(lead_id: str):
     repo = _repo()
@@ -141,7 +181,11 @@ def get_lead(lead_id: str):
 
 
 @router.patch("/{lead_id}/status", response_model=LeadResponse)
-def update_lead_status(lead_id: str, request: StatusUpdateRequest):
+def update_lead_status(
+    lead_id: str,
+    request: StatusUpdateRequest,
+    current_user: User = require_permission("leads:update"),
+):
     repo = _repo()
     if not repo.atualizar_status_por_id(lead_id, request.status):
         raise HTTPException(status_code=404, detail="Lead not found")

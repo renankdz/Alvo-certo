@@ -26,6 +26,24 @@ Subir a API:
 uvicorn backend.api.app:app --reload
 ```
 
+Criar ou atualizar o usuário admin usando seed padrão:
+
+```bash
+cd backend
+..\venv\Scripts\python -m backend.scripts.seed_auth
+```
+
+Ou com credenciais explícitas:
+
+```bash
+cd backend
+..\venv\Scripts\python -m backend.scripts.seed_auth --admin-email comercial@mercam.com.br --admin-password Victor147
+```
+
+As credenciais de login do admin podem ser usadas no frontend:
+- email: `comercial@mercam.com.br`
+- senha: `Victor147`
+
 Subir o frontend localmente:
 
 ```bash
@@ -34,8 +52,8 @@ npm install
 npm run dev
 ```
 
-O frontend local espera a API em `http://localhost:8000`.
-
+O frontend local espera a API em `http://localhost:8000` e o Vite roda por padrão em `http://localhost:5173`.
+> Use `npm install` no diretório `frontend` antes do primeiro `npm run dev`.
 Aplicar a migracao inicial em PostgreSQL:
 
 ```bash

@@ -2,12 +2,13 @@
 
 from typing import Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from backend.app.models import User
+from backend.security.dependencies import require_permission
 from backend.security.export import export_leads_csv
-from backend.api.middleware import get_current_user
 
 router = APIRouter(prefix="/exports", tags=["exports"])
 
@@ -20,7 +21,7 @@ class ExportFiltersModel(BaseModel):
 @router.post("/leads", response_class=FileResponse)
 def export_leads(
     filters: Optional[ExportFiltersModel] = Body(default=None),
-    user: dict = Depends(get_current_user),
+    user: User = require_permission("export:csv"),
 ) -> FileResponse:
     """Export filtered leads to CSV for authorized users."""
     try:

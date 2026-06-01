@@ -3,10 +3,12 @@
 from typing import Optional
 import hashlib
 
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
-from backend.app.db import get_session_factory
+from backend.app.dependencies import get_db
+from backend.app.models import User
 from backend.security.auth import (
     authenticate_user,
     get_user_permissions,
@@ -21,7 +23,6 @@ from backend.security.jwt_utils import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-SessionFactory = get_session_factory()
 
 
 class LoginRequest(BaseModel):
@@ -52,59 +53,58 @@ def login(
     request: LoginRequest,
     x_forwarded_for: Optional[str] = Header(None),
     user_agent: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
 ):
     """Authenticate user and return access + refresh tokens."""
-    # Get IP address (support X-Forwarded-For for proxies)
     ip_address = x_forwarded_for.split(",")[0].strip() if x_forwarded_for else None
 
-    with SessionFactory() as session:
-        user, error = authenticate_user(
-            email=request.email,
-            password=request.password,
-            ip_address=ip_address,
-            user_agent=user_agent,
-            session=session,
-        )
-        if error:
-            raise HTTPException(status_code=401, detail=error)
+    user, error = authenticate_user(
+        email=request.email,
+        password=request.password,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        session=db,
+    )
 
-        # Get permissions
-        permissions = get_user_permissions(user, session)
+    if error:
+        raise HTTPException(status_code=401, detail=error)
 
-        # Create tokens
-        access_token = create_access_token(
-            user_id=user.id,
-            email=user.email,
-            role_id=user.role_id,
-            permissions=permissions,
-        )
-        refresh_token_str = create_refresh_token(user_id=user.id)
-        refresh_token_hash = hashlib.sha256(refresh_token_str.encode()).hexdigest()
+    permissions = get_user_permissions(user, db)
 
-        # Store refresh token
-        create_or_update_refresh_token(
-            user_id=user.id,
-            token_hash=refresh_token_hash,
-            ip_address=ip_address,
-            user_agent=user_agent,
-            session=session,
-        )
+    access_token = create_access_token(
+        user_id=user.id,
+        email=user.email,
+        role_id=user.role_id,
+        permissions=permissions,
+    )
+    refresh_token_str = create_refresh_token(user_id=user.id)
+    refresh_token_hash = hashlib.sha256(refresh_token_str.encode()).hexdigest()
 
-        return LoginResponse(
-            access_token=access_token,
-            refresh_token=refresh_token_str,
-            user_id=user.id,
-            name=user.name,
-            email=user.email,
-            role_id=user.role_id,
-            permissions=permissions,
-        )
+    create_or_update_refresh_token(
+        user_id=user.id,
+        token_hash=refresh_token_hash,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        session=db,
+    )
+
+    return LoginResponse(
+        access_token=access_token,
+        refresh_token=refresh_token_str,
+        user_id=user.id,
+        name=user.name,
+        email=user.email,
+        role_id=user.role_id,
+        permissions=permissions,
+    )
 
 
 @router.post("/refresh")
-def refresh_access_token(request: RefreshTokenRequest):
+def refresh_access_token(
+    request: RefreshTokenRequest,
+    db: Session = Depends(get_db),
+):
     """Generate a new access token using a valid refresh token."""
-    # Verify refresh token format
     try:
         payload = decode_refresh_token(request.refresh_token)
         if not payload:
@@ -116,47 +116,40 @@ def refresh_access_token(request: RefreshTokenRequest):
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token payload")
 
-    # Check if token is stored and not revoked
     token_hash = hashlib.sha256(request.refresh_token.encode()).hexdigest()
-
-    with SessionFactory() as session:
-        if not is_refresh_token_valid(token_hash, session):
-            raise HTTPException(
-                status_code=401, detail="Refresh token is revoked or expired"
-            )
-
-        # Get user and permissions
-        from backend.app.models import User
-
-        user = session.query(User).filter(User.id == user_id).one_or_none()
-        if not user:
-            raise HTTPException(status_code=401, detail="User not found")
-
-        permissions = get_user_permissions(user, session)
-
-        # Create new access token
-        access_token = create_access_token(
-            user_id=user.id,
-            email=user.email,
-            role_id=user.role_id,
-            permissions=permissions,
+    if not is_refresh_token_valid(token_hash, db):
+        raise HTTPException(
+            status_code=401, detail="Refresh token is revoked or expired"
         )
 
-        return {"access_token": access_token, "token_type": "bearer"}
+    user = db.query(User).filter(User.id == user_id).one_or_none()
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    permissions = get_user_permissions(user, db)
+    access_token = create_access_token(
+        user_id=user.id,
+        email=user.email,
+        role_id=user.role_id,
+        permissions=permissions,
+    )
+
+    return {"access_token": access_token, "token_type": "bearer"}
 
 
 @router.post("/logout")
-def logout(request: LogoutRequest):
+def logout(
+    request: LogoutRequest,
+    db: Session = Depends(get_db),
+):
     """Logout user by revoking refresh token."""
     if not request.refresh_token:
         raise HTTPException(status_code=400, detail="Refresh token required")
 
     token_hash = hashlib.sha256(request.refresh_token.encode()).hexdigest()
-
-    with SessionFactory() as session:
-        if not revoke_refresh_token(token_hash, session):
-            raise HTTPException(
-                status_code=401, detail="Token not found or already revoked"
-            )
+    if not revoke_refresh_token(token_hash, db):
+        raise HTTPException(
+            status_code=401, detail="Token not found or already revoked"
+        )
 
     return {"message": "Logged out successfully"}

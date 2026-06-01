@@ -1,11 +1,14 @@
-import { getProspects, getSavedLeads } from "./api.js";
+import { getProspects, getSavedLeads, saveLead } from "./api.js";
 
 const resultsContainer = document.getElementById("results");
+const statusBanner = document.getElementById("status-banner");
 const form = document.getElementById("search-form");
 const tabButtons = Array.from(document.querySelectorAll(".tab-button"));
 const prospectionPanel = document.getElementById("prospection-panel");
 const savedPanel = document.getElementById("saved-panel");
 const refreshSavedButton = document.getElementById("refresh-saved");
+
+let currentProspects = [];
 
 function renderPlaceholder(message) {
     resultsContainer.innerHTML = `<div class="placeholder">${message}</div>`;
@@ -23,7 +26,7 @@ function renderLeads(leads, type = "prospection") {
 
     resultsContainer.innerHTML = leads
         .map(
-            (lead) => `
+            (lead, index) => `
       <article class="lead-card">
         <header>
           <div>
@@ -39,10 +42,57 @@ function renderLeads(leads, type = "prospection") {
           <p><strong>Site:</strong> ${lead.site || "—"}</p>
           <p><strong>Origem:</strong> ${lead.origem || lead.fonte || "—"}</p>
         </div>
+        ${type === "prospection"
+                    ? `<div class="lead-actions"><button class="secondary-button save-button" type="button" data-index="${index}">Salvar</button></div>`
+                    : ""
+                }
       </article>
     `
         )
         .join("");
+
+    if (type === "prospection") {
+        currentProspects = leads;
+        document.querySelectorAll(".save-button").forEach((button) => {
+            button.addEventListener("click", async () => {
+                const index = Number(button.dataset.index);
+                const lead = currentProspects[index];
+                if (!lead) {
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Salvando...";
+
+                try {
+                    await saveLead({
+                        nome_empresa: lead.nome_empresa,
+                        segmento: lead.segmento,
+                        cidade: lead.cidade,
+                        estado: lead.estado,
+                        telefone: lead.telefone,
+                        email: lead.email,
+                        site: lead.site,
+                        cnpj: lead.cnpj,
+                        razao_social: lead.razao_social,
+                        nome_fantasia: lead.nome_fantasia,
+                        cnae: lead.cnae,
+                        porte: lead.porte,
+                        situacao_cadastral: lead.situacao_cadastral,
+                        origem: lead.origem || lead.fonte,
+                        fonte: lead.fonte || lead.origem,
+                        score_oportunidade: lead.score ?? lead.score_final ?? 0,
+                    });
+                    showStatusMessage(`Lead "${lead.nome_empresa}" salva com sucesso.`);
+                } catch (error) {
+                    showStatusMessage(`Falha ao salvar lead: ${error.message}`, true);
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Salvar";
+                }
+            });
+        });
+    }
 }
 
 function setActiveTab(tabName) {
@@ -53,10 +103,20 @@ function setActiveTab(tabName) {
     prospectionPanel.classList.toggle("hidden", tabName !== "prospection");
     savedPanel.classList.toggle("hidden", tabName !== "saved");
 
+    statusBanner.textContent = "";
+
     if (tabName === "saved") {
         loadSavedLeads();
     } else {
         renderPlaceholder("Use o formulário acima para buscar leads de prospecção.");
+    }
+}
+
+function showStatusMessage(message, isError = false) {
+    statusBanner.textContent = message;
+    statusBanner.classList.toggle("error", isError);
+    if (!message) {
+        statusBanner.classList.remove("error");
     }
 }
 
@@ -82,13 +142,17 @@ async function handleProspectionSubmit(event) {
         score_minimo: form.score_minimo.value || "40",
     };
 
+    showStatusMessage("Carregando resultados...");
     renderPlaceholder("Carregando resultados...");
 
     try {
         const leads = await getProspects(filters);
+        currentProspects = leads;
         renderLeads(leads, "prospection");
+        showStatusMessage(`Encontrados ${leads.length} leads.`);
     } catch (error) {
         resultsContainer.innerHTML = `<div class="error">Erro ao buscar prospecção: ${error.message}</div>`;
+        showStatusMessage("Erro ao buscar prospecção.", true);
     }
 }
 

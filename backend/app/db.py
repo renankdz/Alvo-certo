@@ -1,17 +1,25 @@
-import os
 from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from backend.app.config import settings
 from .models import Base
 
-# Default to backend/data/app.db relative to repository root
-default_db_path = Path(__file__).resolve().parents[1] / "data" / "app.db"
-DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{default_db_path.as_posix()}"
+DATABASE_URL = settings.database_url
 
 
 def get_engine(echo: bool = False):
-    return create_engine(DATABASE_URL, echo=echo, future=True)
+    connect_args = {}
+    if settings.database_url.startswith("sqlite"):
+        connect_args = {"check_same_thread": False}
+
+    return create_engine(
+        settings.database_url,
+        echo=echo,
+        future=True,
+        connect_args=connect_args,
+    )
 
 
 def get_session_factory(engine=None):
@@ -25,5 +33,5 @@ def create_tables(engine=None):
 
 
 if __name__ == "__main__":
-    print("Creating database tables using:", DATABASE_URL)
+    print("Creating database tables using:", settings.database_url)
     create_tables(get_engine(echo=True))

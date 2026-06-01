@@ -9,6 +9,7 @@ from backend.api.routes_auth import router as auth_router
 from backend.api.routes_exports import router as exports_router
 from backend.api.routes_leads import router as leads_router
 from backend.api.routes_prospeccao import router as prospection_router
+from backend.app.config import settings
 from backend.security.logging_filter import configure_logging
 
 
@@ -16,11 +17,11 @@ configure_logging()
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Alvo Certo API")
+    app = FastAPI(title=settings.app_name)
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
