@@ -45,3 +45,6 @@ backend/data/exports/
 !data/unidades_estrategicas.csv
 !backend/data/empresas_estrategicas.csv
 !backend/data/unidades_estrategicas.csv
+
+node_modules/
+frontend/node_modules/
